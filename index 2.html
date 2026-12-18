@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Calcolo infusioni</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Infusioni">
+<meta name="theme-color" content="#141517">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e9eaec,#141517);--card:light-dark(#fff,#1d1f22);--ink:light-dark(#111214,#eceef0);--mute:light-dark(#5b6068,#9aa0a8);--line:light-dark(#d3d6da,#2e3135);--field:light-dark(#f4f5f6,#26292d);--acc:#ff4f00;--band:light-dark(#141517,#0b0c0d);--warn:light-dark(#9a3b00,#ffb38a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;overflow-x:clip;-webkit-text-size-adjust:100%}
+main{max-width:560px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 14px) max(14px,env(safe-area-inset-right)) calc(env(safe-area-inset-bottom) + 28px) max(14px,env(safe-area-inset-left))}
+input,select,button{font:inherit;color:inherit}
+button,select{cursor:pointer}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+
+<style>
+header{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:4px 2px 12px}
+h1{font-size:32px;line-height:1.05;margin:0;letter-spacing:-.02em}
+header button{background:none;border:0;color:var(--mute);font-size:15px;padding:10px 4px;min-height:44px}
+</style>
+<header>
+  <h1>Infusioni</h1>
+  <button id="reset" type="button">Azzera</button>
+</header>
+
+<style>
+.card{background:var(--card);border-radius:18px;padding:14px 14px 6px;margin-bottom:12px;border:1px solid var(--line)}
+.card h2{font-size:13px;font-weight:600;color:var(--mute);margin:0 0 6px}
+.row{display:grid;grid-template-columns:7em minmax(0,1fr);align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--line)}
+.row:first-of-type{border-top:0}
+.row label{color:var(--mute);font-size:15px}
+.row.stack{grid-template-columns:minmax(0,1fr);gap:4px}
+.in{display:flex;gap:8px;align-items:center}
+.in input{flex:1;width:100%;min-height:44px;border:1px solid transparent;background:var(--field);border-radius:10px;padding:8px 12px;font-size:18px;text-align:right}
+.in input#name{text-align:left;font-size:17px}
+.in select{min-height:44px;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:0 10px;font-size:16px}
+.u{color:var(--mute);min-width:2.6em;font-size:16px}
+.conc{font-size:15px;color:var(--mute);padding:8px 0 10px;border-top:1px solid var(--line)}
+.conc b{color:var(--ink);font-weight:600}
+.info{min-height:44px;min-width:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-size:15px;padding:0 10px;white-space:nowrap}
+.info:disabled{opacity:.35;cursor:default}
+.sug{list-style:none;margin:0 0 8px;padding:4px 0;border:1px solid var(--line);border-radius:12px;background:var(--card);max-height:300px;overflow-y:auto}
+.sug[hidden]{display:none}
+.sug button{display:block;width:100%;text-align:left;background:none;border:0;min-height:44px;padding:0 14px;font-size:16px}
+.sug button:hover,.sug button:focus-visible{background:var(--field)}
+.sug .none{padding:10px 14px;font-size:14px;color:var(--mute)}
+.msg{font-size:14px;color:var(--warn);padding:0 0 8px}
+.msg:empty{display:none}
+</style>
+<section class="card" aria-labelledby="h-dil">
+  <h2 id="h-dil">Diluizione</h2>
+  <div class="row stack"><label for="name">Farmaco</label><div class="in"><input id="name" type="text" autocomplete="off" autocapitalize="words" placeholder="scegli o scrivi" role="combobox" aria-autocomplete="list" aria-controls="sug" aria-expanded="false"><button class="info" id="info" type="button" disabled aria-label="Dosaggi di riferimento">ⓘ Dosi</button></div></div>
+  <ul class="sug" id="sug" hidden></ul>
+  <div class="row"><label for="amt">Quantità</label><div class="in"><input id="amt" type="text" inputmode="decimal" autocomplete="off" placeholder="0"><select id="amtU" aria-label="Unità della quantità"><option>g</option><option selected>mg</option><option>mcg</option><option>ng</option><option>UI</option><option>mUI</option><option>mmol</option><option>mEq</option></select></div></div>
+  <div class="row"><label for="vol">Volume totale</label><div class="in"><input id="vol" type="text" inputmode="decimal" autocomplete="off" placeholder="0"><span class="u">ml</span></div></div>
+  <div class="conc" id="conc">Concentrazione: inserisci quantità e volume</div>
+</section>
+
+<section class="card" aria-labelledby="h-pt" id="ptCard">
+  <h2 id="h-pt">Paziente</h2>
+  <div class="row"><label for="wt">Peso</label><div class="in"><input id="wt" type="text" inputmode="decimal" autocomplete="off" placeholder="0"><span class="u">kg</span></div></div>
+  <div class="msg" id="wtMsg" role="status"></div>
+</section>
+
+<style>
+.band{background:var(--band);color:#eceef0;border-radius:22px;padding:16px 14px 14px;margin-bottom:12px}
+.band h2{font-size:13px;font-weight:600;color:#9aa0a8;margin:0 0 10px}
+.big{position:relative;margin-bottom:12px}
+.big label{display:flex;justify-content:space-between;font-size:14px;color:#9aa0a8;margin:0 2px 6px}
+.tag{font-size:12px;font-weight:600;color:#141517;background:var(--acc);border-radius:99px;padding:1px 8px;visibility:hidden}
+.big.calc .tag{visibility:visible}
+.bigin{display:flex;align-items:center;gap:10px;background:#24272b;border:2px solid #24272b;border-radius:14px;padding:4px 14px}
+.big.calc .bigin{border-color:var(--acc);background:#2a1d16}
+.bigin input:focus-visible{outline:none}
+.bigin:focus-within{border-color:#eceef0}
+.bigin input{flex:1;width:100%;background:none;border:0;color:#fff;font-size:40px;font-weight:600;letter-spacing:-.02em;padding:6px 0;min-height:60px;font-variant-numeric:tabular-nums}
+.big.calc input{color:#ffb38a}
+.bigin input::placeholder{color:#4a4f55}
+.bigin .u{color:#c9ced4;font-size:18px;white-space:nowrap}
+.units{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.units select,.seg button,.units > button{min-height:44px;border-radius:10px;border:1px solid #3a3e43;background:#1f2225;color:#eceef0;font-size:16px;padding:0 12px}
+.seg{display:flex;border:1px solid #3a3e43;border-radius:10px;overflow:hidden}
+.seg button{border:0;border-radius:0;background:#1f2225}
+.units button[aria-pressed=true],.seg button[aria-pressed=true]{background:#eceef0;color:#141517;font-weight:600}
+.warn{font-size:14px;color:#ffb38a;margin:2px 2px 0}
+.warn:empty{display:none}
+.warn p{margin:4px 0}
+.hint{font-size:13px;color:#9aa0a8;margin:4px 2px 0}
+.ref{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 2px 8px;font-size:15px;color:#c9ced4}
+.ref[hidden]{display:none}
+.ref select{min-height:44px;border-radius:10px;border:1px solid #3a3e43;background:#1f2225;color:#eceef0;font-size:16px;padding:0 10px}
+.ref b{color:#fff;font-variant-numeric:tabular-nums}
+.ref.out b{color:#ffb38a}
+</style>
+<section class="band" aria-labelledby="h-inf">
+  <h2 id="h-inf">Infusione · scrivi in uno dei due campi, l'altro si calcola</h2>
+  <div class="big" id="doseBox">
+    <label for="dose"><span>Dose</span><span class="tag">calcolato</span></label>
+    <div class="bigin"><input id="dose" type="text" inputmode="decimal" autocomplete="off" placeholder="—"><span class="u" id="doseLbl">mcg/kg/min</span></div>
+    <div class="units">
+      <select id="doseU" aria-label="Unità della dose"></select>
+      <button id="perKg" type="button" aria-pressed="true">/kg</button>
+      <div class="seg" role="group" aria-label="Tempo"><button id="tMin" type="button" aria-pressed="true">/min</button><button id="tH" type="button" aria-pressed="false">/h</button></div>
+    </div>
+  </div>
+  <div class="big" id="rateBox">
+    <label for="rate"><span>Velocità pompa</span><span class="tag">calcolato</span></label>
+    <div class="bigin"><input id="rate" type="text" inputmode="decimal" autocomplete="off" placeholder="—"><span class="u">ml/h</span></div>
+  </div>
+  <div class="ref" id="refBox" hidden><select id="ctx" aria-label="Contesto di riferimento" hidden></select><span id="refTxt"></span></div>
+  <div class="warn" id="warn" role="status"></div>
+</section>
+
+<style>
+.sum{font-size:16px;padding:4px 0 10px}
+.sum:empty::before{content:"Il riepilogo compare quando i dati sono completi.";color:var(--mute)}
+.one{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid var(--line);font-size:15px}
+.one span:first-child{color:var(--mute)}
+.one b{font-variant-numeric:tabular-nums}
+.eq{list-style:none;margin:0;padding:0}
+.eq li{border-top:1px solid var(--line)}
+.eq button{display:flex;justify-content:space-between;width:100%;gap:10px;background:none;border:0;padding:11px 0;min-height:44px;text-align:left;font-size:16px}
+.eq button span:first-child{color:var(--mute)}
+.eq b{font-variant-numeric:tabular-nums;font-weight:600}
+.small{font-size:13px;color:var(--mute);padding:6px 0 10px;margin:0}
+</style>
+<section class="card" aria-labelledby="h-sum">
+  <h2 id="h-sum">Riepilogo per il doppio controllo</h2>
+  <p class="sum" id="sum"></p>
+  <div class="one"><span>1 ml/h corrisponde a</span><b id="one">—</b></div>
+  <ul class="eq" id="eq"></ul>
+  <p class="small" id="eqHint" hidden>Tocca un'unità per passare a quella (la velocità resta fissa).</p>
+</section>
+
+<style>
+.pre{display:flex;flex-wrap:wrap;gap:8px;padding:4px 0 10px}
+.chip{display:flex;align-items:stretch;border:1px solid var(--line);border-radius:99px;overflow:hidden;background:var(--field)}
+.chip button{background:none;border:0;min-height:40px;padding:0 12px;font-size:15px}
+.chip .x{color:var(--mute);padding:0 12px 0 4px}
+.chip.ask{border-color:var(--acc)}
+.chip.ask .x{color:var(--acc);font-weight:600}
+.save{width:100%;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-size:16px;margin:2px 0 10px}
+</style>
+<section class="card" aria-labelledby="h-pre">
+  <h2 id="h-pre">Diluizioni salvate</h2>
+  <div class="pre" id="pre"></div>
+  <button class="save" id="save" type="button">Salva la diluizione attuale</button>
+  <p class="small" id="preMsg">Salva nome, quantità, volume e unità di dose che usi di solito. Restano solo su questo dispositivo e browser.</p>
+</section>
+
+<style>
+footer{font-size:13px;color:var(--mute);padding:4px 4px 0}
+footer p{margin:6px 0}
+</style>
+<footer>
+  <p>Calcolo: velocità (ml/h) = dose × peso (se per kg) × 60 (se al minuto) ÷ concentrazione. UI, mmol e mEq non si convertono in massa.</p>
+  <p>Strumento di supporto: verifica sempre con il protocollo del reparto e con un secondo operatore prima di impostare la pompa.</p>
+</footer>
+
+</main>
+
+<style>
+.sheet{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center;z-index:10;padding:0 0 env(safe-area-inset-bottom)}
+.sheet[hidden]{display:none}
+.panel{background:var(--card);color:var(--ink);width:100%;max-width:560px;max-height:85vh;overflow-y:auto;border-radius:20px 20px 0 0;padding:18px 16px 16px}
+.panel h3{font-size:24px;line-height:1.1;margin:0 0 4px}
+.panel .sub{font-size:14px;color:var(--mute);margin:0 0 12px}
+.rr{border-top:1px solid var(--line);padding:10px 0}
+.rr div{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.rr span{color:var(--mute)}
+.rr b{font-variant-numeric:tabular-nums}
+.rr p{margin:4px 0 0;font-size:14px;color:var(--mute)}
+.src{font-size:13px;color:var(--mute);border-top:1px solid var(--line);padding-top:10px;margin:0 0 12px}
+.panel .close{width:100%;min-height:48px;border-radius:12px;border:0;background:var(--ink);color:var(--card);font-size:16px;font-weight:600}
+</style>
+<div class="sheet" id="sheet" hidden>
+  <div class="panel" role="dialog" aria-modal="true" aria-labelledby="shT">
+    <h3 id="shT"></h3>
+    <p class="sub">Dosaggi di riferimento</p>
+    <div id="shB"></div>
+    <button class="close" id="shX" type="button">Chiudi</button>
+  </div>
+</div>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+// unità → [famiglia, fattore rispetto all'unità base della famiglia]
+const U = {g:['mass',1e6], mg:['mass',1e3], mcg:['mass',1], ng:['mass',1e-3], UI:['ui',1], mUI:['ui',1e-3], mmol:['mmol',1], mEq:['meq',1]};
+const FAM_UNITS = {mass:['ng','mcg','mg','g'], ui:['mUI','UI'], mmol:['mmol'], meq:['mEq']};
+const FAM_DEF = {mass:'mcg', ui:'UI', mmol:'mmol', meq:'mEq'};
+const EQ = {
+  mass:[['mcg',1,'min'],['mcg',1,'h'],['mg',1,'h'],['ng',1,'min'],['mcg',0,'min'],['mcg',0,'h'],['mg',0,'h']],
+  ui:[['UI',1,'h'],['mUI',1,'min'],['UI',0,'h'],['UI',0,'min'],['mUI',0,'min']],
+  mmol:[['mmol',1,'h'],['mmol',0,'h']],
+  meq:[['mEq',1,'h'],['mEq',0,'h']]
+};
+
+// ---- elenco farmaci con dosaggi di riferimento ----
+// Formato di ogni voce:
+// {name:'Nome farmaco', amtU:'mg',                       // unità con cui di solito si prepara
+//  ranges:[{ctx:'Mantenimento', u:'mcg/kg/min', min:0.05, max:0.5, note:'testo facoltativo'}],
+//  src:'Fonte: RCP AIFA ... / protocollo di reparto ...'}
+// u può essere: ng|mcg|mg|g|UI|mUI|mmol|mEq, con o senza /kg, seguito da /min o /h
+// bolus (facoltativo): [{ctx:'Induzione', u:'mg/kg', min:2, max:3, over:10 (minuti, 0 = bolo diretto), note:''}]
+const SRC_USER = 'Fonte: valori di riferimento inseriti dall\'utente (pratica clinica personale), non verificati sul RCP.';
+const DRUGS = [
+  {name:'Noradrenalina', amtU:'mg', ranges:[{ctx:'Infusione', u:'mcg/kg/min', min:0.01, max:1, note:'Dose espressa come noradrenalina base: se la fiala riporta il tartrato, 2 mg di tartrato = 1 mg di base. RCP (MHRA): mantenimento 0,05–1,5 mcg/kg/min.'}], src:'Fonte: valori inseriti dall\'utente; limite superiore esteso a 1 mcg/kg/min, entro il range del RCP.'},
+  {name:'Propofol', amtU:'mg', ranges:[{ctx:'Infusione', u:'mg/kg/h', min:2, max:12, note:'RCP: mantenimento dell\'anestesia generale in genere 4–12 mg/kg/h.'}], bolus:[{ctx:'Bolo induzione', u:'mg/kg', min:2, max:3, over:0, note:'RCP: adulti sotto i 55 anni in genere 1,5–2,5 mg/kg; meno negli anziani e negli ASA III–IV.'}], src:'Fonte: valori inseriti dall\'utente; limite superiore dell\'infusione esteso al RCP.'},
+  {name:'Vasopressina', amtU:'UI', ranges:[{ctx:'Infusione', u:'UI/min', min:0.01, max:0.03}], src:SRC_USER},
+  {name:'Remifentanil', amtU:'mg', ranges:[{ctx:'Infusione', u:'mcg/kg/min', min:0.01, max:2, note:'RCP: anestesia generale in paziente ventilato 0,05–2 mcg/kg/min (dose iniziale 0,25 con propofol).'}], src:'Fonte: valori inseriti dall\'utente; limite superiore esteso al RCP.'},
+  {name:'Cisatracurio', amtU:'mg', ranges:[{ctx:'Infusione', u:'mg/kg/h', min:0.03, max:0.18}], bolus:[{ctx:'Bolo induzione', u:'mg/kg', min:0.15, max:0.15, over:0}], src:SRC_USER},
+  {name:'Adrenalina', amtU:'mg', ranges:[{ctx:'Infusione', u:'mcg/kg/min', min:0.01, max:0.3}], src:SRC_USER},
+  {name:'Dobutamina', amtU:'mg', ranges:[{ctx:'Infusione', u:'mcg/kg/min', min:5, max:15}], src:SRC_USER},
+  {name:'Dexmedetomidina', amtU:'mcg', ranges:[{ctx:'Infusione', u:'mcg/kg/h', min:0.2, max:1.5, note:'RCP UE (Dexdor): dose massima 1,4 mcg/kg/h.'}], bolus:[{ctx:'Bolo iniziale', u:'mcg/kg', min:0.5, max:1, over:10, note:'RCP UE (Dexdor): carico previsto nella sedazione procedurale; in terapia intensiva non raccomandato.'}], src:SRC_USER},
+  {name:'Isoprenalina', amtU:'mg', ranges:[{ctx:'Infusione', u:'mcg/min', min:2, max:5}], src:SRC_USER},
+  {name:'Levosimendan', amtU:'mg', ranges:[{ctx:'Infusione', u:'mcg/kg/min', min:0.05, max:0.2}], bolus:[{ctx:'Bolo iniziale', u:'mcg/kg', min:6, max:12, over:10}], src:SRC_USER},
+  {name:'Angiotensina II', amtU:'mg', ranges:[
+    {ctx:'Prime 3 ore', u:'mcg/kg/min', min:0.02, max:0.08, note:'RCP UE (Giapreza): dose iniziale 20 ng/kg/min; non oltre 80 ng/kg/min (0,08 mcg/kg/min) nelle prime 3 ore.'},
+    {ctx:'Mantenimento', u:'mcg/kg/min', min:0.00125, max:0.04, note:'RCP UE (Giapreza): mantenimento non oltre 40 ng/kg/min (0,04 mcg/kg/min); si possono usare dosi fino a 1,25 ng/kg/min.'}
+  ], src:'Fonte: RCP Giapreza (EMA). Valori del primo intervallo inseriti dall\'utente e coerenti con il RCP.'},
+  {name:'Esmololo', amtU:'mg', ranges:[{ctx:'Infusione', u:'mg/kg/min', min:0.05, max:0.2}], src:SRC_USER},
+  {name:'Ketamina', amtU:'mg', ranges:[], src:''},
+  {name:'Midazolam', amtU:'mg', ranges:[], src:''},
+  {name:'Furosemide', amtU:'mg', ranges:[], src:''}
+];
+// ---- fine elenco farmaci ----
+
+const WT_JOKE = 120; // kg
+
+// ---- calcolo (funzioni pure) ----
+function num(s){
+  s = String(s ?? '').replace(/\s/g,'').replace(',', '.');
+  if (!/^(\d+\.?\d*|\.\d+)$/.test(s)) return NaN;
+  return parseFloat(s);
+}
+function concBase(amt, amtU, vol){ return amt > 0 && vol > 0 ? amt * U[amtU][1] / vol : NaN; }
+function mult(doseU, perKg, time, wt){
+  if (perKg && !(wt > 0)) return NaN;
+  return U[doseU][1] * (perKg ? wt : 1) * (time === 'min' ? 60 : 1);
+}
+function rateFromDose(dose, conc, m){ return dose >= 0 && conc > 0 && m > 0 ? dose * m / conc : NaN; }
+function doseFromRate(rate, conc, m){ return rate >= 0 && conc > 0 && m > 0 ? rate * conc / m : NaN; }
+function fmt(x){
+  if (!isFinite(x)) return '';
+  const a = Math.abs(x);
+  const d = a === 0 ? 0 : a >= 100 ? 1 : a >= 1 ? 2 : Math.min(6, 2 - Math.floor(Math.log10(a)));
+  return x.toLocaleString('it-IT', {maximumFractionDigits:d, useGrouping:false});
+}
+function lbl(u, perKg, time){ return u + (perKg ? '/kg' : '') + '/' + time; }
+function parseU(s){ const p = s.split('/'); return {u:p[0], perKg:p.includes('kg'), time:p[p.length - 1]}; }
+function rng(a, b){ return a === b ? fmt(a) : fmt(a) + '–' + fmt(b); }
+// ---- fine calcolo ----
+
+const BLANK = {name:'', amt:'', amtU:'mg', vol:'', wt:'', dose:'', doseU:'mcg', perKg:true, time:'min', rate:'', driver:'dose', ctx:0};
+const findDrug = n => DRUGS.find(d => d.name.toLowerCase() === String(n).trim().toLowerCase());
+let S = {...BLANK};
+let presets = [];
+const KEY = 'infusioni.v1.presets';
+try { presets = JSON.parse(localStorage.getItem(KEY) || '[]'); if (!Array.isArray(presets)) presets = []; } catch(e) { presets = []; }
+function storePresets(){ try { localStorage.setItem(KEY, JSON.stringify(presets)); return true; } catch(e) { return false; } }
+
+const fam = () => U[S.amtU][0];
+
+function fillDoseUnits(){
+  const list = FAM_UNITS[fam()];
+  if (!list.includes(S.doseU)) S.doseU = FAM_DEF[fam()];
+  $('doseU').innerHTML = list.map(u => `<option${u === S.doseU ? ' selected' : ''}>${u}</option>`).join('');
+}
+
+function concText(c){
+  const f = fam();
+  if (f === 'mass'){
+    if (c >= 1000) return [fmt(c/1000) + ' mg/ml', fmt(c) + ' mcg/ml'];
+    if (c >= 1) return [fmt(c) + ' mcg/ml', fmt(c/1000) + ' mg/ml'];
+    return [fmt(c*1000) + ' ng/ml', fmt(c) + ' mcg/ml'];
+  }
+  if (f === 'ui') return c >= 1 ? [fmt(c) + ' UI/ml', fmt(c*1000) + ' mUI/ml'] : [fmt(c*1000) + ' mUI/ml', fmt(c) + ' UI/ml'];
+  return [fmt(c) + ' ' + S.amtU + '/ml', ''];
+}
+
+function recompute(){
+  const a = num(S.amt), v = num(S.vol), w = num(S.wt);
+  const c = concBase(a, S.amtU, v);
+  const m = mult(S.doseU, S.perKg, S.time, w);
+  let R;
+  if (S.driver === 'dose'){
+    R = rateFromDose(num(S.dose), c, m);
+    S.rate = fmt(R);
+  } else {
+    R = num(S.rate);
+    S.dose = fmt(doseFromRate(R, c, m));
+  }
+  paint(a, v, w, c, m, R);
+}
+
+function paint(a, v, w, c, m, R){
+  for (const k of ['name','amt','vol','wt','dose','rate']) if (document.activeElement !== $(k) || k === (S.driver === 'dose' ? 'rate' : 'dose')) $(k).value = S[k];
+  $('amtU').value = S.amtU;
+  fillDoseUnits();
+  $('perKg').setAttribute('aria-pressed', S.perKg);
+  $('tMin').setAttribute('aria-pressed', S.time === 'min');
+  $('tH').setAttribute('aria-pressed', S.time === 'h');
+  const L = lbl(S.doseU, S.perKg, S.time);
+  $('doseLbl').textContent = L;
+  $('doseBox').classList.toggle('calc', S.driver === 'rate');
+  $('rateBox').classList.toggle('calc', S.driver === 'dose');
+  $('ptCard').style.opacity = S.perKg ? '' : '.55';
+
+  const ct = isFinite(c) ? concText(c) : null;
+  $('conc').innerHTML = ct ? `Concentrazione: <b>${ct[0]}</b>${ct[1] ? ' · ' + ct[1] : ''}` : 'Concentrazione: inserisci quantità e volume';
+
+  // peso
+  $('wtMsg').textContent = S.wt !== '' && !(w > 0) ? 'Peso non valido.'
+    : w > WT_JOKE ? 'Hei è un umano o un cavallo?'
+    : w > 0 && w < 0.3 ? 'Controlla il peso: ' + fmt(w) + ' kg.' : '';
+
+  // avvisi
+  const W = [];
+  if (S.perKg && !(w > 0) && (S.dose || S.rate)) W.push('Dose per kg: serve il peso.');
+
+  // dosaggio di riferimento
+  const D = findDrug(S.name);
+  $('info').disabled = !D;
+  const rb = $('refBox');
+  rb.hidden = !(D && D.ranges.length);
+  rb.classList.remove('out');
+  if (D && D.ranges.length){
+    if (rb.dataset.drug !== D.name){
+      rb.dataset.drug = D.name;
+      $('ctx').innerHTML = D.ranges.map((r, i) => `<option value="${i}">${esc(r.ctx)}</option>`).join('');
+    }
+    if (!(S.ctx < D.ranges.length)) S.ctx = 0;
+    $('ctx').value = String(S.ctx);
+    $('ctx').hidden = D.ranges.length < 2;
+    const r = D.ranges[S.ctx], ru = parseU(r.u);
+    $('refTxt').innerHTML = `${D.ranges.length < 2 ? esc(r.ctx) + ': ' : ''}<b>${fmt(r.min)}–${fmt(r.max)} ${esc(r.u)}</b>`;
+    const okR = isFinite(c) && R > 0;
+    if (okR && U[ru.u] && U[ru.u][0] === fam() && (!ru.perKg || w > 0)){
+      const val = doseFromRate(R, c, mult(ru.u, ru.perKg, ru.time, w));
+      const rng = `(${esc(r.ctx)}: ${fmt(r.min)}–${fmt(r.max)} ${esc(r.u)})`;
+      if (val > r.max * (1 + 1e-9)){ W.push(`Dose sopra l'intervallo di riferimento: ${fmt(val)} ${esc(r.u)} ${rng}.`); rb.classList.add('out'); }
+      else if (val < r.min * (1 - 1e-9)){ W.push(`Dose sotto l'intervallo di riferimento: ${fmt(val)} ${esc(r.u)} ${rng}.`); rb.classList.add('out'); }
+    } else if (okR && U[ru.u] && U[ru.u][0] !== fam()) W.push('Unità della quantità non confrontabile con il dosaggio di riferimento.');
+  } else rb.dataset.drug = '';
+  for (const [k, n] of [['amt','Quantità'],['vol','Volume'],['dose','Dose'],['rate','Velocità']]) if (S[k] !== '' && isNaN(num(S[k]))) W.push(n + ': numero non valido.');
+  if (R > 999) W.push('Velocità oltre 999 ml/h: controlla unità e concentrazione.');
+  else if (R > 0 && R < 0.1) W.push('Velocità sotto 0,1 ml/h: sotto la risoluzione di molte pompe, valuta una diluizione maggiore.');
+  $('warn').innerHTML = W.map(t => `<p>${t}</p>`).join('');
+
+  // riepilogo
+  const ok = isFinite(c) && isFinite(R) && isFinite(m);
+  const nm = esc(S.name.trim()) || 'Farmaco';
+  $('sum').innerHTML = ok
+    ? `<b>${nm}</b> ${fmt(a)} ${S.amtU} in ${fmt(v)} ml (${ct[0]})${S.perKg ? `, paziente ${fmt(w)} kg` : ''}: <b>${S.dose} ${L}</b> = <b>${S.rate} ml/h</b>.`
+    : '';
+  $('one').textContent = isFinite(c) && isFinite(m) ? fmt(c / m) + ' ' + L : '—';
+
+  // equivalenze
+  const items = ok ? EQ[fam()].filter(([u,k,t]) => !(u === S.doseU && !!k === S.perKg && t === S.time) && (!k || w > 0)) : [];
+  $('eq').innerHTML = items.map(([u,k,t], i) => {
+    const val = doseFromRate(R, c, mult(u, !!k, t, w));
+    return `<li><button type="button" data-i="${i}"><span>${lbl(u, !!k, t)}</span><b>${fmt(val)}</b></button></li>`;
+  }).join('');
+  $('eq').onclick = e => {
+    const b = e.target.closest('button'); if (!b) return;
+    const [u,k,t] = items[+b.dataset.i];
+    S.driver = 'rate'; S.doseU = u; S.perKg = !!k; S.time = t;
+    recompute(); snap();
+  };
+  $('eqHint').hidden = !items.length;
+  renderPresets();
+}
+
+function esc(s){ return s.replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch])); }
+
+let askDel = -1;
+function renderPresets(){
+  $('pre').innerHTML = presets.map((p, i) =>
+    `<div class="chip${askDel === i ? ' ask' : ''}"><button type="button" data-load="${i}">${esc(p.name)} · ${esc(p.amt)} ${p.amtU}/${esc(p.vol)} ml</button><button type="button" class="x" data-del="${i}" aria-label="Elimina ${esc(p.name)}">${askDel === i ? 'Elimina?' : '×'}</button></div>`
+  ).join('');
+}
+$('pre').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.load != null){
+    const p = presets[+b.dataset.load];
+    Object.assign(S, {name:p.name, amt:p.amt, amtU:p.amtU, vol:p.vol, doseU:p.doseU, perKg:p.perKg, time:p.time, dose:'', rate:'', driver:'dose'});
+    askDel = -1; recompute(); snap(); $('dose').focus();
+  } else {
+    const i = +b.dataset.del;
+    if (askDel === i){ presets.splice(i, 1); askDel = -1; storePresets(); }
+    else askDel = i;
+    renderPresets();
+  }
+});
+$('save').addEventListener('click', () => {
+  const msg = $('preMsg');
+  if (!S.name.trim() || !(num(S.amt) > 0) || !(num(S.vol) > 0)){ msg.textContent = 'Per salvare servono nome del farmaco, quantità e volume.'; return; }
+  const p = {name:S.name.trim(), amt:S.amt, amtU:S.amtU, vol:S.vol, doseU:S.doseU, perKg:S.perKg, time:S.time};
+  const j = presets.findIndex(x => x.name.toLowerCase() === p.name.toLowerCase() && x.amt === p.amt && x.amtU === p.amtU && x.vol === p.vol);
+  if (j >= 0) presets[j] = p; else presets.push(p);
+  msg.textContent = storePresets() ? 'Salvata: ' + p.name + '.' : 'Non riesco a salvare in questo browser: la diluizione resta solo finché la pagina è aperta.';
+  renderPresets();
+});
+
+// input
+for (const k of ['name','amt','vol','wt']) $(k).addEventListener('input', e => { S[k] = e.target.value; recompute(); snap(); });
+$('dose').addEventListener('input', e => { S.dose = e.target.value; S.driver = 'dose'; recompute(); snap(); });
+$('rate').addEventListener('input', e => { S.rate = e.target.value; S.driver = 'rate'; recompute(); snap(); });
+$('amtU').addEventListener('change', e => { S.amtU = e.target.value; recompute(); snap(); });
+$('doseU').addEventListener('change', e => { S.doseU = e.target.value; recompute(); snap(); });
+$('perKg').addEventListener('click', () => { S.perKg = !S.perKg; recompute(); snap(); });
+$('tMin').addEventListener('click', () => { S.time = 'min'; recompute(); snap(); });
+$('tH').addEventListener('click', () => { S.time = 'h'; recompute(); snap(); });
+$('reset').addEventListener('click', () => { S = {...BLANK}; askDel = -1; $('preMsg').textContent = 'Salva nome, quantità, volume e unità di dose che usi di solito. Restano solo su questo dispositivo e browser.'; recompute(); snap(); });
+
+// elenco farmaci: suggerimenti sotto il campo
+let sugT = 0;
+function showSug(e){
+  clearTimeout(sugT);
+  let q = $('name').value.trim().toLowerCase();
+  if (e && e.type === 'focus' && findDrug(q)) q = '';   // al tocco con un farmaco già scelto: elenco completo
+  const list = DRUGS.filter(d => d.name.toLowerCase().includes(q));
+  const sug = $('sug');
+  if (!DRUGS.length || (q && list.length === 1 && list[0].name.toLowerCase() === q)){ hideSug(); return; }
+  sug.innerHTML = list.length
+    ? list.map(d => `<li><button type="button" data-n="${esc(d.name)}">${esc(d.name)}</button></li>`).join('')
+    : '<li class="none">Non in elenco: puoi usare il nome che hai scritto.</li>';
+  sug.hidden = false; $('name').setAttribute('aria-expanded', 'true');
+}
+function hideSug(){ $('sug').hidden = true; $('name').setAttribute('aria-expanded', 'false'); }
+$('name').addEventListener('focus', showSug);
+$('name').addEventListener('input', showSug);
+$('name').addEventListener('blur', () => { clearTimeout(sugT); sugT = setTimeout(hideSug, 150); });
+$('sug').addEventListener('pointerdown', e => e.preventDefault());
+$('sug').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const d = findDrug(b.dataset.n); if (!d) return;
+  const ru = d.ranges[0] ? parseU(d.ranges[0].u) : null;
+  Object.assign(S, {name:d.name, amt:'', vol:'', dose:'', rate:'', driver:'dose', ctx:0});
+  if (d.amtU && U[d.amtU]) S.amtU = d.amtU;
+  if (ru && U[ru.u] && U[ru.u][0] === U[S.amtU][0]) Object.assign(S, {doseU:ru.u, perKg:ru.perKg, time:ru.time});
+  hideSug(); recompute(); snap(); $('amt').focus();
+});
+$('ctx').addEventListener('change', e => { S.ctx = +e.target.value; recompute(); snap(); });
+
+// finestrella dosaggi
+let lastFocus = null;
+$('info').addEventListener('click', () => {
+  const d = findDrug(S.name); if (!d) return;
+  $('shT').textContent = d.name;
+  const w = num(S.wt), c = concBase(num(S.amt), S.amtU, num(S.vol));
+  const inf = d.ranges.map(r =>
+    `<div class="rr"><div><span>${esc(r.ctx)}</span><b>${rng(r.min, r.max)} ${esc(r.u)}</b></div>${r.note ? `<p>${esc(r.note)}</p>` : ''}</div>`
+  ).join('');
+  const bol = (d.bolus || []).map(b => {
+    const p = b.u.split('/'), u = p[0], perKg = p.includes('kg');
+    let calc = '';
+    if (U[u] && (!perKg || w > 0)){
+      const k = perKg ? w : 1, lo = b.min * k, hi = b.max * k;
+      calc = `${perKg ? `Per ${fmt(w)} kg: ` : ''}<b>${rng(lo, hi)} ${esc(u)}</b>`;
+      if (isFinite(c) && U[u][0] === fam()){
+        const mlLo = lo * U[u][1] / c, mlHi = hi * U[u][1] / c;
+        calc += ` = <b>${rng(mlLo, mlHi)} ml</b>`;
+        if (b.over > 0) calc += ` → <b>${rng(mlLo * 60 / b.over, mlHi * 60 / b.over)} ml/h</b> per ${b.over} min`;
+      } else calc += ' · inserisci la diluizione per i ml';
+    } else if (perKg) calc = 'Inserisci il peso per calcolare la dose.';
+    return `<div class="rr"><div><span>${esc(b.ctx)}</span><b>${rng(b.min, b.max)} ${esc(b.u)}${b.over > 0 ? ` in ${b.over} min` : ''}</b></div><p>${calc}</p>${b.note ? `<p>${esc(b.note)}</p>` : ''}</div>`;
+  }).join('');
+  $('shB').innerHTML = (inf + bol || '<div class="rr"><p>Nessun dosaggio di riferimento inserito per questo farmaco.</p></div>')
+    + (inf + bol ? `<p class="src">${esc(d.src || 'Fonte non indicata.')}<br>Valori di riferimento: verifica sempre RCP e protocollo del reparto.</p>` : '');
+  lastFocus = document.activeElement;
+  $('sheet').hidden = false; $('shX').focus();
+});
+function closeSheet(){ $('sheet').hidden = true; lastFocus?.focus?.(); }
+$('shX').addEventListener('click', closeSheet);
+$('sheet').addEventListener('click', e => { if (e.target === $('sheet')) closeSheet(); });
+addEventListener('keydown', e => { if (e.key === 'Escape' && !$('sheet').hidden) closeSheet(); });
+
+const hot = window.claude?.hot;
+function snap(){ hot?.snapshot?.(() => S); }
+function start(d){ if (d && d.amtU && U[d.amtU]) S = {...BLANK, ...d}; recompute(); snap(); }
+hot?.ready ? hot.ready(start) : start(hot?.data ?? {});
+}
+</script>
+<script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script>
+</body>
+</html>
