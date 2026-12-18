@@ -6,4 +6,4 @@ CALCOLO INFUSIONI - versione offline per iPhone
 4. Apri l'app dall'icona una volta con connessione: da quel momento funziona anche offline.
 
 Per aggiornare: sostituisci index.html e in sw.js cambia 'infusioni-v1' in 'infusioni-v2'.
-L'app non invia dati a nessuno: le diluizioni salvate restano sul telefono.
+L'app non invia dati a nessuno: le diluizioni salvate restano sul telefono..
